@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel | Birthday Wizard</title>
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-container" id="login-screen">
+        <div class="login-form">
+            <div class="login-header">
+                <h1><i class="fas fa-hat-wizard"></i> Birthday Wizard Admin</h1>
+                <p>Access the magical backend</p>
+            </div>
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Admin Panel -->
+    <div class="admin-container hidden" id="admin-panel">
+        <header class="admin-header">
+            <div class="admin-nav">
+                <div class="nav-brand">
+                    <i class="fas fa-hat-wizard"></i>
+                    <span>Admin Panel</span>
+                </div>
+                <div class="nav-actions">
+                    <span id="admin-user">Admin User</span>
+                    <button id="logout-btn" class="btn btn-outline">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="admin-main">
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <a href="#dashboard" class="nav-item active" data-section="dashboard">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#orders" class="nav-item" data-section="orders">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Orders</span>
+                    </a>
+                    <a href="#products" class="nav-item" data-section="products">
+                        <i class="fas fa-gift"></i>
+                        <span>Products</span>
+                    </a>
+                    <a href="#parties" class="nav-item" data-section="parties">
+                        <i class="fas fa-birthday-cake"></i>
+                        <span>Parties</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <section class="admin-content">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="content-section active">
+                    <div class="section-header">
+                        <h2>Dashboard Overview</h2>
+                        <p>Welcome to your admin dashboard</p>
+                    </div>
+                    <div class="stats-grid" id="stats-grid">
+                        <!-- Stats will be loaded here -->
+                    </div>
+                    <div class="recent-orders">
+                        <h3>Recent Orders</h3>
+                        <div class="orders-table" id="recent-orders">
+                            <!-- Orders will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Orders Section -->
+                <div id="orders-section" class="content-section">
+                    <div class="section-header">
+                        <h2>Order Management</h2>
+                        <p>Manage all customer orders</p>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table" id="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Theme</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Orders will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Products Section -->
+                <div id="products-section" class="content-section">
+                    <div class="section-header">
+                        <h2>Product Management</h2>
+                        <div class="section-actions">
+                            <button class="btn btn-primary" id="add-product-btn">
+                                <i class="fas fa-plus"></i> Add Product
+                            </button>
+                        </div>
+                    </div>
+                    <div class="products-grid" id="products-grid">
+                        <!-- Products will be loaded here -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div class="modal hidden" id="add-product-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Product</h3>
+                <button class="modal-close" id="close-product-modal">&times;</button>
+            </div>
+            <form id="add-product-form">
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="product-name">Product Name</label>
+                        <input type="text" id="product-name" name="name" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="product-price">Price ($)</label>
+                        <input type="number" id="product-price" name="price" step="0.01" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="product-category">Category</label>
+                        <select id="product-category" name="category" required>
+                            <option value="">Select Category</option>
+                            <option value="cakes">Cakes & Treats</option>
+                            <option value="decorations">Decorations</option>
+                            <option value="activities">Activities</option>
+                            <option value="tableware">Tableware</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="product-themes">Themes</label>
+                        <select id="product-themes" name="themes" multiple>
+                            <option value="preschool-dinosaurs">Dinosaur Discovery</option>
+                            <option value="toddler-animals">Jungle Safari</option>
+                            <option value="gradeschool-sports">Sports Arena</option>
+                        </select>
+                    </div>
+                    <div class="input-group full-width">
+                        <label for="product-description">Description</label>
+                        <textarea id="product-description" name="description" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" id="cancel-product">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module" src="js/admin.js"></script>
+</body>
+</html>
