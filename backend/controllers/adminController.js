@@ -1,27 +1,81 @@
-import { parties, orders, products } from '../config/database.js';
-import { adminUsers } from '../config/database.js';
+import { parties, orders, products, adminUsers } from '../config/database.js';
 
 export const adminLogin = (req, res) => {
     try {
         const { username, password } = req.body;
+        console.log('Login attempt:', username, password); // Debug log
+        
         const admin = adminUsers.find(u => u.username === username && u.password === password);
         
         if (!admin) {
+            console.log('Invalid credentials'); // Debug log
             return res.status(401).json({
                 success: false,
                 error: 'Invalid credentials'
             });
         }
         
+        // Create a simple token (in production, use JWT)
+        const token = Buffer.from(JSON.stringify({ 
+            username, 
+            timestamp: Date.now(),
+            role: 'admin'
+        })).toString('base64');
+        
+        console.log('Login successful, token:', token); // Debug log
+        
         res.json({
             success: true,
             message: 'Login successful',
-            token: btoa(JSON.stringify({ username, timestamp: Date.now() }))
+            token: token,
+            user: { username }
         });
     } catch (error) {
+        console.error('Login error:', error);
         res.status(500).json({
             success: false,
             error: error.message
+        });
+    }
+};
+
+// Simple token verification middleware
+export const verifyAdminToken = (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({
+                success: false,
+                error: 'No token provided'
+            });
+        }
+        
+        const token = authHeader.split(' ')[1];
+        
+        try {
+            const decoded = JSON.parse(Buffer.from(token, 'base64').toString());
+            
+            // Check if token is expired (24 hours)
+            if (Date.now() - decoded.timestamp > 24 * 60 * 60 * 1000) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'Token expired'
+                });
+            }
+            
+            req.user = decoded;
+            next();
+        } catch (parseError) {
+            return res.status(401).json({
+                success: false,
+                error: 'Invalid token'
+            });
+        }
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: 'Authentication error'
         });
     }
 };
@@ -112,7 +166,8 @@ export const createProduct = (req, res) => {
         const productData = req.body;
         const newProduct = {
             id: `prod-${Date.now()}`,
-            ...productData
+            ...productData,
+            createdAt: new Date().toISOString()
         };
         
         products.push(newProduct);

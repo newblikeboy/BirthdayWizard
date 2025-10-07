@@ -15,12 +15,14 @@ export default class API {
             config.body = JSON.stringify(config.body);
         }
 
+        console.log('API Request:', url, config); // Debug log
+
         try {
             const response = await fetch(url, config);
             const data = await response.json();
             
             if (!response.ok) {
-                throw new Error(data.error || 'Request failed');
+                throw new Error(data.error || `Request failed with status ${response.status}`);
             }
             
             return data;

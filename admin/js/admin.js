@@ -18,8 +18,19 @@ class AdminApp {
         const savedToken = localStorage.getItem('adminToken');
         if (savedToken) {
             this.token = savedToken;
-            this.ui.showAdminPanel();
-            await this.loadDashboardData();
+            this.api.token = savedToken;
+            
+            // Verify token is still valid by making a test request
+            try {
+                await this.api.getDashboardStats();
+                this.ui.showAdminPanel();
+                await this.loadDashboardData();
+            } catch (error) {
+                console.error('Token invalid:', error);
+                this.handleLogout();
+            }
+        } else {
+            this.ui.showLogin();
         }
     }
 
@@ -41,6 +52,13 @@ class AdminApp {
                 e.preventDefault();
                 const section = item.getAttribute('data-section');
                 this.ui.showSection(section);
+                
+                // Load section-specific data
+                if (section === 'orders') {
+                    this.loadOrders();
+                } else if (section === 'products') {
+                    this.loadProducts();
+                }
             });
         });
 
@@ -62,6 +80,11 @@ class AdminApp {
         document.getElementById('cancel-product').addEventListener('click', () => {
             this.ui.hideAddProductModal();
         });
+
+        // Order status changes
+        document.addEventListener('orderStatusChange', async (e) => {
+            await this.handleOrderStatusChange(e.detail.orderId, e.detail.newStatus);
+        });
     }
 
     async handleLogin() {
@@ -71,45 +94,75 @@ class AdminApp {
             password: formData.get('password')
         };
 
+        // Basic validation
+        if (!credentials.username || !credentials.password) {
+            this.ui.showError('Please enter both username and password');
+            return;
+        }
+
         try {
+            this.ui.showLoading('Logging in...');
             const response = await this.api.login(credentials);
-            this.token = response.token;
-            localStorage.setItem('adminToken', this.token);
-            this.ui.showAdminPanel();
-            await this.loadDashboardData();
+            this.ui.hideLoading();
+            
+            if (response.success) {
+                this.token = response.token;
+                this.ui.showAdminPanel();
+                this.ui.showSuccess('Login successful!');
+                await this.loadDashboardData();
+            } else {
+                this.ui.showError(response.error || 'Login failed');
+            }
         } catch (error) {
+            this.ui.hideLoading();
             this.ui.showError('Login failed: ' + error.message);
+            console.error('Login error:', error);
         }
     }
 
     handleLogout() {
+        this.api.logout();
         this.token = null;
-        localStorage.removeItem('adminToken');
         this.ui.showLogin();
+        this.ui.showSuccess('Logged out successfully');
     }
 
     async loadDashboardData() {
         try {
+            this.ui.showLoading('Loading dashboard...');
             const [stats, orders] = await Promise.all([
                 this.api.getDashboardStats(),
                 this.api.getOrders()
             ]);
+            this.ui.hideLoading();
             
             this.ui.updateDashboard(stats.data, orders.data.slice(0, 5));
-            this.ui.updateOrdersTable(orders.data);
-            this.ui.updateProductsGrid(await this.loadProducts());
         } catch (error) {
+            this.ui.hideLoading();
             this.ui.showError('Failed to load dashboard data: ' + error.message);
+            
+            // If unauthorized, logout
+            if (error.message.includes('401') || error.message.includes('token')) {
+                this.handleLogout();
+            }
+        }
+    }
+
+    async loadOrders() {
+        try {
+            const response = await this.api.getOrders();
+            this.ui.updateOrdersTable(response.data);
+        } catch (error) {
+            this.ui.showError('Failed to load orders: ' + error.message);
         }
     }
 
     async loadProducts() {
         try {
             const response = await this.api.getProducts();
-            return response.data;
+            this.ui.updateProductsGrid(response.data);
         } catch (error) {
             this.ui.showError('Failed to load products: ' + error.message);
-            return [];
         }
     }
 
@@ -124,14 +177,41 @@ class AdminApp {
             icon: this.getIconForCategory(formData.get('category'))
         };
 
+        // Validation
+        if (!productData.name || !productData.price || !productData.category) {
+            this.ui.showError('Please fill in all required fields');
+            return;
+        }
+
         try {
             await this.api.createProduct(productData);
             this.ui.hideAddProductModal();
             this.ui.showSuccess('Product added successfully!');
             document.getElementById('add-product-form').reset();
-            await this.loadDashboardData(); // Refresh data
+            
+            // Reload products if we're on the products page
+            if (document.getElementById('products-section').classList.contains('active')) {
+                await this.loadProducts();
+            }
         } catch (error) {
             this.ui.showError('Failed to add product: ' + error.message);
+        }
+    }
+
+    async handleOrderStatusChange(orderId, newStatus) {
+        try {
+            await this.api.updateOrderStatus(orderId, newStatus);
+            this.ui.showSuccess('Order status updated successfully!');
+            
+            // Reload orders data
+            await this.loadOrders();
+            
+            // Update dashboard if we're on that page
+            if (document.getElementById('dashboard-section').classList.contains('active')) {
+                await this.loadDashboardData();
+            }
+        } catch (error) {
+            this.ui.showError('Failed to update order status: ' + error.message);
         }
     }
 
